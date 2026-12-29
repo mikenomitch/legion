@@ -872,6 +872,11 @@ Plan: [auth-acl-plan.md](plans/auth-acl-plan.md) · docs: [auth-and-acls.md](../
         instance-create quota checks are racy pre-checks (call 7).
   - [ ] Unnamed sessions aren't charged (call 29); tenant-authored net policies (§8.7).
   - [ ] Not-found hint on more RPCs; namespace on volume routes and replies (call 30).
+- [ ] **A deny rule without `host = true` misses host-level targets.** `rule_matches`
+      applies the `host` check to denies, so `deny exec` in `prod` does not stop exec
+      into a host-level `prod` task when an allow has `host = true`. The same goes for
+      `job` rules. The docs say a deny always wins
+      ([plan §6.3](plans/rattle-fork-plan.md#63-the-acl-contract)).
 - [ ] **Deferred auth:** auth-method dylib plugins; workload-identity API credentials;
       token-resolution cache.
 - [ ] **Autoconfigured, auto-rotated TLS for the CLI and UI.** Plan first (public cert
@@ -1110,6 +1115,8 @@ docs: [ui-architecture.md](../docs/ui-architecture.md)
         5 MB besides `serde_json`.
   - [ ] **Re-measure macOS arm64**; the last figure (26.0 MB) is from
         2026-07-28.
+- [ ] **Rattle fork** ([plan](plans/rattle-fork-plan.md)): prove the ACL, capacity, and
+      plan-apply rules in a separate program. Phase 0 needs a 32 GiB x86-64 Linux machine.
 - [ ] **Decide whether the UI ships inside the binary.**
 - [ ] **Test hygiene:** `crates/manager/.legion/bootstrap-token` is checked in and the
       manager's unit tests rewrite it (untrack it and write it under the scratch root); move `legion-loadgen` to its own crate
