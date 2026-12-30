@@ -40,7 +40,7 @@ has to be designed that way from the first commit.
 | Fast at large scale | Aimed at 1,000 nodes first. No claim until measured. | Phase 3 |
 | Plugins everywhere | Changed, and stronger: plugins *propose*, and the core checks. | Phase 4 |
 | Built to run agents | Kept, and the lead feature: a sandbox whose only way out is a proved gate. | Phase 2 |
-| MCP, JSON everywhere, dry runs, safe retries | Kept from the first release. | Phases 1, 2 |
+| MCP, JSON everywhere, dry runs, safe retries | Kept from the first release. MCP follows in the second. | Phases 1, 2 |
 | Easy local dev on a Mac | **Lost.** Rattle targets x86-64 Linux only. | – |
 | Web UI | Late. | After 4 |
 | State you can query with SQL | **Lost.** `cohort state export` writes JSON. | Phase 1 |
@@ -165,6 +165,8 @@ The worker holds one D-Bus connection to systemd and calls `StartTransientUnit`,
   worker lists its units and adopts them, so workloads never notice.
 - **Exit codes** survive a worker restart, because units set `RemainAfterExit`.
 - **Logs** go to a file through the unit's output setting.
+- **Reboots** clear transient units. So `cohort up` installs Cohort itself as a permanent
+  unit, and it starts the jobs again from its log.
 
 This costs a hard dependency on systemd. In return there is one supervisor, already
 trusted on nearly every Linux server, and nothing in our own binary runs `fork`.
@@ -184,8 +186,16 @@ reach = ["api.github.com:443", "*.pypi.org:443"]   # nothing else, by constructi
 ```
 
 The gate matches the name, resolves it itself, refuses private and link-local addresses,
-and connects. **Theorem:** every connection made for a sandbox is to an address that a
-rule in its committed spec allows. A program that ignores the proxy fails closed.
+and connects. **Theorem:** every connection made for a sandbox is to an address the
+resolver gave for a name and port that its committed spec allows. The resolver is
+trusted to answer truthfully. A program that ignores the proxy fails closed.
+
+`reach` works only with the built-in `sandbox` runtime. On any other runtime the job is
+refused, because a setting that does nothing would look like protection.
+
+One-shot units turn the image into a disk, using `podman` and `mkfs.ext4`. The guest
+kernel and agent are a separate download. Neither is trusted: a broken one breaks only
+its own sandbox.
 
 It does not decrypt traffic, so it controls *where* and not *what*. A guest can still
 send secrets to a host it is allowed to reach. And because the gate lives in Cohort,
@@ -209,9 +219,9 @@ $ cohort join cohort_7f3a…       # on the new machine
 joined as node-2 (8 cores, 32 GiB)
 ```
 
-- **Joining.** The worker makes a WireGuard key pair and sends only the public half. An
-  HMAC keyed by the one-time token protects both directions, so nothing secret crosses
-  the wire and TLS is not needed.
+- **Joining.** The token holds the manager's address and a one-time secret. The worker
+  makes a WireGuard key pair and sends only the public half. An HMAC keyed by the secret
+  protects both directions, so nothing secret crosses the wire and TLS is not needed.
 - **After joining,** all manager-worker traffic runs inside WireGuard. The `ip` and `wg`
   commands run as one-shot units.
 - **Discovery.** Each node answers DNS for `web.cohort` and forwards TCP to healthy
@@ -240,7 +250,7 @@ in any language. Three kinds to start:
 | --- | --- | --- |
 | `placer` | "Where should these go?" | capacity, constraints, namespace |
 | `scaler` | "How many should there be?" | the job's `min` and `max` |
-| `runtime` | "Turn this task into a unit" | unit name, limits, user, `reach` |
+| `runtime` | "Turn this task into a unit" | unit name, limits, user, and no `reach` tasks |
 
 A plugin that is slow, dead, or wrong gets a deadline and then the built-in answer.
 Compared with Legion's in-process Rust plugins, each call is slower. No plugin can crash
@@ -314,9 +324,9 @@ A new repository, built with Bazel, with Rattle pinned and archived.
 | `cli/`, `mcp/` | 5,000 | Memory-safe |
 | `raft/` (Phase 5) | 3,000 | Functional |
 
-That is roughly 26,000 lines before Raft, about 9,000 of them functionally proved. At
-the 2.4 to 8.7 lines of proof per line that Rattle's own code shows, the proved part
-costs 22,000 to 78,000 lines of AnTT. Raft could cost as much again. The memory-safe
+That is roughly 26,000 lines before Raft, about 9,000 of them functionally proved, not
+counting the JSON round trip. At the 2.4 to 8.7 lines of proof per line that Rattle's
+own code shows, those 9,000 cost 22,000 to 78,000 lines of AnTT. Raft could cost as much again. The memory-safe
 crates start in Rattle's Rust dialect, which often needs no handwritten proof.
 
 ## 9. Implementation phases
