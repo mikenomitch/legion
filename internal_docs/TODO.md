@@ -1114,6 +1114,10 @@ docs: [ui-architecture.md](../docs/ui-architecture.md)
       plan-apply rules in a separate program. Phase 0 needs a 32 GiB x86-64 Linux machine.
 - [ ] **Cohort, a from-scratch Rattle orchestrator** ([plan](plans/rattle-orchestrator-plan.md)):
       a separate product and repository. Its Phase 0 shares the Rattle fork's toolchain build.
+- [ ] **Unit tests write tokens into the source tree.** Running the manager or worker
+      tests rewrites `crates/*/.legion/`, five files there are tracked, and `.gitignore`
+      covers only the top-level `.legion/`. They hold throwaway test tokens. Untrack
+      them, and point those tests at a scratch directory.
 - [ ] **Decide whether the UI ships inside the binary.**
 - [ ] **Test hygiene:** `crates/manager/.legion/bootstrap-token` is checked in and the
       manager's unit tests rewrite it (untrack it and write it under the scratch root); move `legion-loadgen` to its own crate
