@@ -1112,6 +1112,8 @@ docs: [ui-architecture.md](../docs/ui-architecture.md)
         2026-07-28.
 - [ ] **Rattle fork** ([plan](plans/rattle-fork-plan.md)): prove the ACL, capacity, and
       plan-apply rules in a separate program. Phase 0 needs a 32 GiB x86-64 Linux machine.
+- [ ] **Cohort, a from-scratch Rattle orchestrator** ([plan](plans/rattle-orchestrator-plan.md)):
+      a separate product and repository. Its Phase 0 shares the Rattle fork's toolchain build.
 - [ ] **Decide whether the UI ships inside the binary.**
 - [ ] **Test hygiene:** `crates/manager/.legion/bootstrap-token` is checked in and the
       manager's unit tests rewrite it (untrack it and write it under the scratch root); move `legion-loadgen` to its own crate

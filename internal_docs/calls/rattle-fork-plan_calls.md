@@ -19,7 +19,8 @@ Rattle". The gRPC layer, SQLite, raft, and the worker get no new guarantee.
 **Why.** (a) stops at the first `Command::new`: Rattle's `std` cannot start a
 process, and it has no procedural macros or package manager, where Legion has 1,940
 derives and 667 locked packages. Calling those through C makes each one an axiom,
-which empties the proof. (b) is a different product. The decisions are small, pure,
+which empties the proof. (b) is a different product, planned separately in
+[rattle-orchestrator-plan.md](../plans/rattle-orchestrator-plan.md). The decisions are small, pure,
 and where a mistake costs most. We would revisit if Rattle gains processes, packages,
 and a maintainer.
 
@@ -62,7 +63,7 @@ verified = { mode = "shadow", path = "/usr/local/bin/legion-decide" },
 **Why.** The evaluator is about 250 lines, pure, has no floats, and has an obvious
 spec. Placement scoring is a heuristic with no right answer to prove. The spec paid
 off before any proof: writing "a deny covers what an allow would" turned up a deny
-rule that does not (plan §6.3).
+rule that did not (plan §6.3, since fixed).
 
 ## 5. Capacity is counted in integers
 

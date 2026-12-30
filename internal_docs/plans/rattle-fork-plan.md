@@ -268,9 +268,8 @@ surface in §6.6. Measure what the round trip adds to an RPC and to a plan apply
 unexplained disagreement, and only if Rattle no longer rules out production use,
 or the operator opts in knowing that it does.
 
-**Not planned: a native Rattle manager.** Reconsider if Rattle becomes maintained,
-can start processes, and has a package story, *and* Phases 1 and 2 came in near
-3 lines of proof per line of code.
+**Not part of this plan: a native Rattle manager.** That is a different product, with
+its own plan: [rattle-orchestrator-plan.md](rattle-orchestrator-plan.md).
 
 ## 9. Testing plan
 
