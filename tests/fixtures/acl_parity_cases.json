@@ -160,6 +160,61 @@
       "allowed": false
     },
     {
+      "name": "a deny without host covers a host-level exec",
+      "rules": [
+        { "resources": ["exec"], "actions": ["write"], "namespaces": ["*"], "host": true },
+        { "effect": "deny", "resources": ["exec"], "actions": ["write"], "namespaces": ["prod"] }
+      ],
+      "resource": "exec",
+      "action": "write",
+      "scope": { "namespace": "prod", "name": "web", "host": true },
+      "allowed": false
+    },
+    {
+      "name": "a deny without host covers a host-level job write",
+      "rules": [
+        { "resources": ["job"], "actions": ["write"], "namespaces": ["*"], "host": true },
+        { "effect": "deny", "resources": ["job"], "actions": ["write"], "namespaces": ["prod"] }
+      ],
+      "resource": "job",
+      "action": "write",
+      "scope": { "namespace": "prod", "name": "web", "band": "normal", "host": true },
+      "allowed": false
+    },
+    {
+      "name": "a deny with host = false covers a host-level exec",
+      "rules": [
+        { "resources": ["exec"], "actions": ["write"], "namespaces": ["*"], "host": true },
+        { "effect": "deny", "resources": ["exec"], "actions": ["write"], "namespaces": ["prod"], "host": false }
+      ],
+      "resource": "exec",
+      "action": "write",
+      "scope": { "namespace": "prod", "name": "web", "host": true },
+      "allowed": false
+    },
+    {
+      "name": "a deny with host = true covers a sandboxed exec too",
+      "rules": [
+        { "resources": ["exec"], "actions": ["write"], "namespaces": ["*"], "host": true },
+        { "effect": "deny", "resources": ["exec"], "actions": ["write"], "namespaces": ["prod"], "host": true }
+      ],
+      "resource": "exec",
+      "action": "write",
+      "scope": { "namespace": "prod", "name": "web" },
+      "allowed": false
+    },
+    {
+      "name": "a deny on a host-level exec keeps its other selectors",
+      "rules": [
+        { "resources": ["exec"], "actions": ["write"], "namespaces": ["*"], "host": true },
+        { "effect": "deny", "resources": ["exec"], "actions": ["write"], "namespaces": ["prod"] }
+      ],
+      "resource": "exec",
+      "action": "write",
+      "scope": { "namespace": "staging", "name": "web", "host": true },
+      "allowed": true
+    },
+    {
       "name": "the host flag is only checked on exec and job",
       "rules": [{ "resources": ["scale"], "actions": ["write"], "namespaces": ["*"] }],
       "resource": "scale",

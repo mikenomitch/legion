@@ -171,22 +171,12 @@ A spec can be wrong too, so these are proved *about* it:
 5. `*` never reaches a reserved name (`legion-*`, `legion/`) on an allow.
 6. A deny covers at least what an allow with the same selectors would grant.
 
-**Property 6 is false in Legion today**, and trying to state it is how we noticed.
-`rule_matches` applies the `host` check to deny rules too, so a deny on `exec` or
-`job` that leaves out `host = true` does not apply to host-level targets
-(`acl.rs:672`):
-
-```nickel
-{ resources = ["exec"], actions = ["write"], namespaces = ["*"], host = true },
-{ resources = ["exec"], actions = ["write"], namespaces = ["prod"], effect = "deny" },
-```
-
-With both rules, exec into a sandboxed `prod` task is refused and exec into a
-host-level one is allowed. A throwaway test against `evaluate` confirmed both
-halves on 2026-12-29. `docs/auth-and-acls.md` says an explicit deny always wins, and
-the namespace selector already makes denies reach further than allows for this
-reason. It is filed in [TODO.md](../TODO.md) as a Legion fix, because it should not
-wait for a fork.
+**Property 6 was false in Legion**, and trying to state it is how we noticed.
+`rule_matches` applied the `host` check to deny rules too, so a deny on `exec` or
+`job` that left out `host = true` skipped host-level targets. It was fixed on
+2026-12-30, in the Rust evaluator and the UI's copy
+([calls 2](../calls/auth-acl-plan_calls.md)). That is the case for Phase 1 in
+miniature: 34 unit tests and a parity fixture had not caught it.
 
 ### 6.4 The capacity contract
 

@@ -191,7 +191,7 @@ Rule selectors:
   submitting a job with a host-level task
   ([Host-level jobs](auth-and-acls.md#host-level-jobs)), so a token that may
   deploy but not reach the host can't do it by submitting an `exec` task
-  either.
+  either. A deny rule covers host-level runtimes with or without the flag.
 
 ```nickel
 [

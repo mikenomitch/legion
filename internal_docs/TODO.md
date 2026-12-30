@@ -872,11 +872,6 @@ Plan: [auth-acl-plan.md](plans/auth-acl-plan.md) · docs: [auth-and-acls.md](../
         instance-create quota checks are racy pre-checks (call 7).
   - [ ] Unnamed sessions aren't charged (call 29); tenant-authored net policies (§8.7).
   - [ ] Not-found hint on more RPCs; namespace on volume routes and replies (call 30).
-- [ ] **A deny rule without `host = true` misses host-level targets.** `rule_matches`
-      applies the `host` check to denies, so `deny exec` in `prod` does not stop exec
-      into a host-level `prod` task when an allow has `host = true`. The same goes for
-      `job` rules. The docs say a deny always wins
-      ([plan §6.3](plans/rattle-fork-plan.md#63-the-acl-contract)).
 - [ ] **Deferred auth:** auth-method dylib plugins; workload-identity API credentials;
       token-resolution cache.
 - [ ] **Autoconfigured, auto-rotated TLS for the CLI and UI.** Plan first (public cert
@@ -1424,6 +1419,7 @@ Plans: [legion apps](plans/legion-apps-plan.md) ([calls](calls/legion-apps-plan_
 
 [plan](plans/auth-acl-plan.md) · [docs](../docs/auth-and-acls.md)
 
+- **Deny rules cover host-level targets** — a deny on `exec` or `job` that left out `host = true` used to skip them (2026-12-30, [calls 2](calls/auth-acl-plan_calls.md))
 - **ACL Phases 1–4** — default-deny model with one-line enforcement and the `acl_endpoints` coverage gate, SSO and admin, worker-plane hardening (join tokens via `CreateJoinToken`, `:4748` gone), operations at scale
 - **Audit 2026-10-09 security fixes** — scoped and pruned idempotency keys (S4), worker-plane identity binding (S1), browser origin allow-list (S2), private keys redacted from state queries (S3), cluster-wide `RotateMeshCa` (S5), stream re-auth (S7) ([audit](architecture-audit-2026-10-09.md) · [calls](calls/architecture-audit-2026-10-09_calls.md))
 - **Keyring `provider test` / `root-key generate` in the capability catalog** ([calls](calls/cluster-ca-provider-plan_calls.md))

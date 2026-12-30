@@ -205,6 +205,11 @@ A policy is a named JSON array of rules:
   `templates` (job-template names), `bands` (job priority bands), and
   `kinds` (object kinds, `<app>/<Kind>`: [App Objects](app-objects.md#access)).
   A rule with a selector only matches requests carrying that attribute.
+- `host = true` (allow rules on `exec` and `job`) extends the rule to
+  [host-level](#host-level-jobs) targets. It has no effect on a deny rule,
+  which always covers sandboxed and host-level targets alike. To allow
+  sandboxed work and not host-level work, leave `host` off the allow rule;
+  no deny is needed.
 - **A rule over a namespaced resource** (`job`, `exec`, `action`, `scale`,
   `boot`, `snapshot`, `namespace`, `object`) **must carry `namespaces`**, and a rule
   over only cluster-scoped resources (`node`, `kv`, `state`, `operator`,

@@ -16,6 +16,8 @@
  *   reach a `legion-*` value only when the pattern itself starts `legion-`,
  *   and its `paths` patterns reach a `legion/` key only when the pattern
  *   starts `legion/`; deny rules are plain globs
+ * - a host-level target needs `host = true` on an allow rule; a deny rule
+ *   covers it with or without the flag
  * - the wildcard scope (`any`) asks "could any instance be visible?" and is
  *   what nav-level gating uses
  * - a `via = "objects"` rule is inert outside an app's object-scoped call
@@ -188,8 +190,15 @@ const ruleMatches = (
   if (rule.via !== undefined || !ruleCovers(rule, resource, action)) return false
   if (scope.any) return true
   // A host-level target (an exec into one, or submitting a job with one)
-  // needs a rule that opts into `host`.
-  if ((resource === 'exec' || resource === 'job') && scope.host && rule.host !== true) return false
+  // needs an allow rule that opts into `host`. A deny covers it regardless.
+  if (
+    (resource === 'exec' || resource === 'job') &&
+    scope.host &&
+    !isDeny(rule) &&
+    rule.host !== true
+  ) {
+    return false
+  }
   return (
     namespaceMatches(rule, scope.namespace) &&
     selectorMatches(rule.names, scope.name) &&

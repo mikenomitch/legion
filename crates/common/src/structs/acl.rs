@@ -303,6 +303,9 @@ pub struct AclRule {
     /// task (an `exec` task, a host-network or floor-less container, a `dev`
     /// sandbox), which run on the host as root or close to it
     /// (worker-plane-auth plan §6.16). Reads are unaffected.
+    ///
+    /// On deny rules it has no effect: a deny covers sandboxed and
+    /// host-level targets alike, with or without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host: Option<bool>,
     /// Glob selectors over app-declared object kinds, written
@@ -667,10 +670,14 @@ fn rule_matches(
         // individually); blanket deny rules are handled by the caller.
         return true;
     }
-    // A host-level exec target requires an exec rule that opts into `host`.
-    // Sandboxed targets (scope.host == false) are unaffected by the flag.
+    // A host-level target (an exec into one, or submitting a job with one)
+    // needs an allow rule that opts into `host`. Sandboxed targets
+    // (scope.host == false) are unaffected by the flag. A deny rule covers
+    // both whatever its flag says: `host` widens a grant, and a deny that
+    // reached less for leaving it out would grant more.
     if matches!(resource, AclResource::Exec | AclResource::Job)
         && scope.host
+        && !rule.is_deny()
         && rule.host != Some(true)
     {
         return false;
@@ -1800,6 +1807,37 @@ mod acl_rules_test {
             AclAction::Write,
             &AclScope::any()
         ));
+    }
+
+    /// `host` widens what an allow grants. It must not narrow a deny: a deny
+    /// that leaves it out still covers host-level targets, or "deny exec in
+    /// prod" would leave only the most dangerous exec allowed.
+    #[test]
+    fn a_deny_reaches_host_level_targets_whatever_its_host_flag() {
+        for host in ["", r#", "host": false"#, r#", "host": true"#] {
+            let r = rules(&format!(
+                r#"[
+                    {{"resources": ["exec", "job"], "actions": ["write"], "namespaces": ["*"], "host": true}},
+                    {{"resources": ["exec", "job"], "actions": ["write"], "namespaces": ["prod"], "effect": "deny"{host}}}
+                ]"#
+            ));
+            for host_level in [false, true] {
+                let write =
+                    |resource, scope: &AclScope| evaluate(&r, resource, AclAction::Write, scope);
+                let job = |id| AclScope::job(id).with_host(host_level);
+                assert!(!write(
+                    AclResource::Exec,
+                    &AclScope::exec("prod/api", host_level)
+                ));
+                assert!(!write(AclResource::Job, &job("prod/api")));
+                // The deny keeps its other selectors.
+                assert!(write(
+                    AclResource::Exec,
+                    &AclScope::exec("staging/api", host_level)
+                ));
+                assert!(write(AclResource::Job, &job("staging/api")));
+            }
+        }
     }
 
     #[test]

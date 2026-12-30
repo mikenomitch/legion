@@ -3841,6 +3841,30 @@ async fn host_level_jobs_need_the_host_grant_test() -> R<()> {
             .await
             .unwrap_or_else(|status| panic!("{name} with the host grant: {status}"));
     }
+
+    // A deny that says nothing about `host` still beats the host grant, and
+    // the refusal doesn't send the caller after a grant it already holds.
+    svc.store.upsert_acl_policy(
+        "frozen",
+        "",
+        r#"[
+            {"resources": ["job"], "namespaces": ["*"], "actions": ["read", "write"], "host": true},
+            {"resources": ["job"], "actions": ["write"], "names": ["backup"], "effect": "deny"}
+        ]"#,
+    )?;
+    let frozen = mint("frozen")?;
+    let status = run(spec("backup", exec_task.clone()), frozen.clone())
+        .await
+        .expect_err("a deny without `host` covers a host-level job");
+    assert_eq!(status.code(), Code::PermissionDenied);
+    assert!(
+        !status.message().contains("host = true"),
+        "{}",
+        status.message()
+    );
+    run(spec("other", exec_task), frozen)
+        .await
+        .expect("the deny names only `backup`");
     Ok(())
 }
 
